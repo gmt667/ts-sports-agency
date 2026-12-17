@@ -1,0 +1,10 @@
+# TS Sports Agency
+Options -Indexes
+DirectoryIndex index.php
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^(data|inc)(/|$) - [F,L]
+</IfModule>
+<FilesMatch "\.(sqlite|sqlite-wal|sqlite-shm|md|txt)$">
+  Require all denied
+</FilesMatch>

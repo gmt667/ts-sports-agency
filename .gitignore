@@ -1,0 +1,6 @@
+data/*.sqlite*
+data/db-name.php
+data/*.log
+uploads/*/*
+!uploads/index.php
+*.log
