@@ -1,6 +1,7 @@
 import Script from 'next/script';
 
 import Nav from '@/components/Nav';
+import { q } from '@/lib/db';
 import { getSettings, people, tel, wa, src, PHONE_KEYS, thisYear } from '@/lib/site';
 import { MalawiFlag, SocialLinks } from '@/lib/ui';
 
@@ -18,7 +19,8 @@ export async function generateMetadata() {
 
 export default async function SiteLayout({ children }) {
   const S = await getSettings();
-  const nav = [['/', 'Home'], ['/about', 'About'], ['/services', 'Services'], ['/players', people(S)], ['/gallery', 'Gallery']];
+  const hasMatches = (await q('SELECT 1 FROM matches WHERE visible=1 LIMIT 1')).length > 0; // the link appears once there is something to show
+  const nav = [['/', 'Home'], ['/about', 'About'], ['/services', 'Services'], ['/players', people(S)], ...(hasMatches ? [['/matches', 'Matches']] : []), ['/gallery', 'Gallery']];
   const Brand = () => S.logo
     ? <img className="logo wordmark" src={src(S.logo)} alt={S.site_name} />
     : <><span className="crest">TS</span><span><b>TS Sports</b><small>Agency · Malawi</small></span></>;
@@ -54,7 +56,7 @@ export default async function SiteLayout({ children }) {
             </div>
             <div><h4>Pages</h4><ul>
               <li><a href="/">Home</a></li><li><a href="/about">About</a></li><li><a href="/services">Services</a></li>
-              <li><a href="/players">{people(S)}</a></li><li><a href="/gallery">Gallery</a></li><li><a href="/contact">Contact</a></li>
+              <li><a href="/players">{people(S)}</a></li>{hasMatches ? <li><a href="/matches">Matches</a></li> : null}<li><a href="/gallery">Gallery</a></li><li><a href="/contact">Contact</a></li>
             </ul></div>
             <div><h4>Get in touch</h4><ul>
               {PHONE_KEYS.filter((k) => S[k]).map((k) => <li key={k}><a href={tel(S[k])}>{S[k]}</a></li>)}

@@ -2,7 +2,7 @@
 
 Public website and admin panel for TS Sports Agency, Malawi. Built for Vercel.
 
-- **Public site:** `/` (Home), `/about`, `/services`, `/players`, `/gallery`, `/contact`
+- **Public site:** `/` (Home), `/about`, `/services`, `/players`, `/matches`, `/gallery`, `/contact`
 - **Admin panel:** `/admin` (sign in at `/admin/login`)
 - **Data:** Neon Postgres. **Photos:** Vercel Blob (falls back to storing small photos in the database if Blob is not connected).
 

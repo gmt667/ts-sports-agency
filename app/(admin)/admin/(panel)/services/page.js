@@ -1,3 +1,4 @@
+import { requireUser } from '@/lib/auth';
 import { q } from '@/lib/db';
 import { ICON_KEYS } from '@/lib/site';
 import { Icon } from '@/lib/ui';
@@ -8,6 +9,7 @@ import Note from '@/components/Note';
 export const metadata = { title: 'Services' };
 
 export default async function Services({ searchParams }) {
+  await requireUser();
   const rows = await q('SELECT * FROM services ORDER BY sort,id');
   rows.push({ id: 0, title: '', description: '', icon: 'pen', sort: rows.length + 1, visible: 1 });
   return (

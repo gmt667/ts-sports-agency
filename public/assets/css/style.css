@@ -391,3 +391,35 @@ footer .mw-stripe{margin:-80px 0 80px}
 .x-name{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:600;letter-spacing:.06em;color:var(--chalk);text-decoration:none}
 a.x-name:hover{color:var(--gold)}
 .soc.mini{width:26px;height:26px}.soc.mini svg{width:12px;height:12px}
+
+/* Club clients: the whole logo on white, never cropped */
+.card .photo.club-logo,.profile .shot.club-logo{background:#fff}
+.profile .shot.club-logo{aspect-ratio:1}
+.card .photo.club-logo img,.profile .shot.club-logo img{object-fit:contain;object-position:center;padding:12%;filter:none}
+.club-logo .initials{display:none}
+.roster-group+.roster-group{margin-top:56px}
+.roster-group[hidden]{display:none}
+.roster-title{font-size:clamp(1.8rem,3vw,2.6rem);margin:0 0 22px}
+.card .photo.club-logo::after{height:26%;background:var(--night-2)}
+.card .photo.club-logo img{padding:12% 12% 46%}
+
+/* Matches */
+.matches{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:20px}
+.match{background:var(--night-2);border:1px solid var(--night-3);padding:20px 22px}
+.match-top{display:flex;justify-content:space-between;gap:12px;font-family:var(--display);font-weight:600;letter-spacing:.1em;text-transform:uppercase;font-size:.88rem;color:var(--gold)}
+.match-row{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:start;margin-top:18px}
+.match .side{display:grid;justify-items:center;gap:10px;text-align:center}
+.match .side b{font-family:var(--display);font-size:1.15rem;line-height:1.1;color:var(--chalk)}
+.crest-box{width:76px;height:76px;border-radius:50%;background:#fff;display:grid;place-items:center;overflow:hidden;color:#120E04;font-family:var(--display);font-weight:800;font-size:1.5rem}
+.crest-box img{width:54px;height:54px;object-fit:contain}
+.match .score{height:76px;display:flex;align-items:center;font-family:var(--display);font-weight:800;font-size:2.6rem;color:var(--chalk);white-space:nowrap}
+.match .score i{font-style:normal;margin:0 8px;color:var(--muted)}
+.match .score small{font-size:1.4rem;color:var(--gold)}
+.match-venue{margin-top:16px;padding-top:12px;border-top:1px solid var(--night-3);text-align:center;color:var(--muted);font-size:.95rem}
+
+/* Client videos */
+.videos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:24px}
+.videos .video{margin-top:0}
+.video video{position:absolute;inset:0;width:100%;height:100%;background:#000}
+.video-link{display:grid;place-items:center;background:var(--night-2);color:var(--gold);text-decoration:none;font-family:var(--display);font-weight:700;font-size:1.3rem;letter-spacing:.08em;text-transform:uppercase}
+.video-title{margin:12px 0 0;color:var(--text)}

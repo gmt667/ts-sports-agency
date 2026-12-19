@@ -1,3 +1,4 @@
+import { requireUser } from '@/lib/auth';
 import { q, one } from '@/lib/db';
 import { tel, wa, fmtDate } from '@/lib/site';
 import { enquiryAction } from '../../actions';
@@ -9,6 +10,7 @@ export const metadata = { title: 'Enquiries' };
 const Hidden = ({ id, d }) => <><input type="hidden" name="id" value={id} /><input type="hidden" name="do" value={d} /></>;
 
 export default async function Enquiries({ searchParams: sp }) {
+  await requireUser();
   if (sp.view) {
     const r = await one('SELECT * FROM enquiries WHERE id=$1', [parseInt(sp.view, 10) || 0]);
     if (r) {

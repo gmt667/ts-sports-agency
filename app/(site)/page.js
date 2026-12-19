@@ -1,7 +1,7 @@
 import { q } from '@/lib/db';
-import { getSettings, people, tel } from '@/lib/site';
+import { getSettings, getMatches, people, tel } from '@/lib/site';
 import { MalawiSun, MalawiFlag, Icon } from '@/lib/ui';
-import { CtaBand, PlayerCard } from '@/components/Blocks';
+import { CtaBand, PlayerCard, MatchCard } from '@/components/Blocks';
 import { src } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
@@ -16,6 +16,7 @@ export default async function Home() {
     q('SELECT name, role FROM team WHERE visible=1 ORDER BY sort,id'),
     q(`SELECT * FROM players WHERE visible=1 ORDER BY featured DESC, (COALESCE(photo,'')<>'') DESC, sort, id LIMIT 4`),
   ]);
+  const { upcoming, results } = await getMatches(3, 3);
   const agents = team.filter((t) => /agent/i.test(t.role || '')).map((t) => t.name);
   const scouts = team.filter((t) => /scout/i.test(t.role || '')).map((t) => t.name);
   const auto = ((agents.length ? 'Led by FIFA-licensed agent' + (agents.length > 1 ? 's ' : ' ') + agents.join(' and ') : '') +
@@ -68,6 +69,13 @@ export default async function Home() {
           <div className="featured">{featured.map((p) => <PlayerCard key={p.id} p={p} />)}</div>
         </div></section>
       ) : null}
+
+      {[['Upcoming matches', upcoming], ['Latest results', results]].filter(([, l]) => l.length).map(([t, l]) => (
+        <section key={t} style={{ paddingTop: 0 }}><div className="wrap">
+          <div className="section-head"><h2>{t}</h2><a className="btn line" href="/matches">All matches</a></div>
+          <div className="matches">{l.map((m) => <MatchCard key={m.id} m={m} />)}</div>
+        </div></section>
+      ))}
 
       <section style={{ paddingTop: 0 }}><div className="wrap">
         <div className="section-head"><div><div className="kicker">Explore</div><h2>Where to next</h2></div></div>

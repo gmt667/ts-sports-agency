@@ -6,7 +6,7 @@ if (btn) btn.addEventListener('click', () => {
   document.body.style.overflow = open ? 'hidden' : '';
 });
 
-// Players: search + position filter
+// Clients: search + position / type filter
 const roster = document.getElementById('roster');
 if (roster) {
   const q = document.getElementById('q'), count = document.getElementById('count'), empty = document.getElementById('empty');
@@ -18,6 +18,7 @@ if (roster) {
       const ok = c.dataset.name.includes(term) && (!pos || c.dataset.pos === pos);
       c.hidden = !ok; n += ok;
     });
+    roster.querySelectorAll('.roster-group').forEach(g => { g.hidden = !g.querySelector('.card:not([hidden])'); });
     count.textContent = `${n} ${n === 1 ? (roster.dataset.word || 'client') : (roster.dataset.words || 'clients')}`;
     empty.style.display = n ? 'none' : 'block';
   };

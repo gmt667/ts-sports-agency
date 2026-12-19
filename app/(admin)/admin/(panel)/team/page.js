@@ -1,3 +1,4 @@
+import { requireUser } from '@/lib/auth';
 import { q } from '@/lib/db';
 import { initials, src } from '@/lib/site';
 import { saveTeam, deleteTeam } from '../../actions';
@@ -7,6 +8,7 @@ import Note from '@/components/Note';
 export const metadata = { title: 'Team' };
 
 export default async function Team({ searchParams }) {
+  await requireUser();
   const rows = await q('SELECT * FROM team ORDER BY sort,id');
   rows.push({ id: 0, name: '', role: '', bio: '', photo: '', sort: rows.length + 1, visible: 1, x_name: '', x_url: '', facebook_url: '', instagram_url: '' });
   return (

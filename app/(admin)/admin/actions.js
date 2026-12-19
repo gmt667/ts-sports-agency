@@ -5,8 +5,9 @@ import { revalidatePath } from 'next/cache';
 import { q, one } from '@/lib/db';
 import { requireUser, startSession, endSession, clientIp } from '@/lib/auth';
 import { saveImage, removeImage } from '@/lib/upload';
-import { POSITIONS, ICON_KEYS, uniqueSlug, thisYear } from '@/lib/site';
-import { SETTING_FIELDS, SETTING_IMAGES } from '@/lib/settingsMeta';
+import { getSettings, POSITIONS, KINDS, ICON_KEYS, uniqueSlug, thisYear } from '@/lib/site';
+import { share, siteUrl } from '@/lib/social';
+import { SETTING_FIELDS, SETTING_IMAGES, SOCIAL_FIELDS } from '@/lib/settingsMeta';
 
 const go = (path, msg, type = 'ok') => {
   revalidatePath('/', 'layout');
@@ -37,34 +38,114 @@ export async function login(prev, fd) {
 }
 export async function logout() { endSession(); redirect(A + '/login'); }
 
-/* ---------- Players ---------- */
+/* ---------- Clients (players, coaches and clubs) ---------- */
 export async function savePlayer(fd) {
   await requireUser();
-  const id = I(fd, 'id'), name = S(fd, 'name');
-  const back = id ? `${A}/players?edit=${id}` : `${A}/players?new=1`;
-  if (!name) go(back, 'Enter the player’s name.', 'err');
+  const id = I(fd, 'id'), name = S(fd, 'name'), kind = Object.hasOwn(KINDS, S(fd, 'kind')) ? S(fd, 'kind') : 'player', club = kind === 'club';
+  const back = id ? `${A}/players?edit=${id}` : `${A}/players?new=${kind}`;
+  if (!name) go(back, `Enter the ${kind}’s name.`, 'err');
+  let site = club ? S(fd, 'website') : '';
+  if (site && !/^https?:\/\//i.test(site)) site = 'https://' + site.replace(/^\/+/, '');
+  if (site) { try { new URL(site); } catch { go(back, 'The club website isn’t a valid web address.', 'err'); } }
   const old = id ? (await one('SELECT photo FROM players WHERE id=$1', [id]))?.photo : null;
-  const [photo, err] = await saveImage(fd.get('photo'), 'players', 1200);
+  const [photo, err] = await saveImage(fd.get('photo'), 'players', 1200, club); // club logos keep their transparent background
   if (err) go(back, err, 'err');
-  let by = I(fd, 'birth_year'); by = by > 1950 && by <= thisYear() ? by : null;
+  let by = I(fd, 'birth_year'); by = by > 1950 && by <= thisYear() && !club ? by : null;
   let url = S(fd, 'video_url'); if (url && !/^https?:\/\//i.test(url)) url = null;
-  const pos = POSITIONS.includes(S(fd, 'position')) ? S(fd, 'position') : null;
-  const foot = ['Left', 'Right', 'Both'].includes(S(fd, 'foot')) ? S(fd, 'foot') : null;
+  const pos = kind === 'coach' ? 'Coach' : kind === 'player' && POSITIONS.includes(S(fd, 'position')) ? S(fd, 'position') : null;
+  const foot = kind === 'player' && ['Left', 'Right', 'Both'].includes(S(fd, 'foot')) ? S(fd, 'foot') : null;
   let img = old;
   if (photo) { img = photo; await removeImage(old); } else if (fd.get('remove_photo')) { img = null; await removeImage(old); }
   const slug = await uniqueSlug(name, id);
-  const v = [name, slug, pos, S(fd, 'club') || null, S(fd, 'nationality') || 'Malawi', by, foot, S(fd, 'bio') || null, img, url, B(fd, 'featured'), B(fd, 'visible'), I(fd, 'sort')];
-  if (id) await q('UPDATE players SET name=$1,slug=$2,position=$3,club=$4,nationality=$5,birth_year=$6,foot=$7,bio=$8,photo=$9,video_url=$10,featured=$11,visible=$12,sort=$13 WHERE id=$14', [...v, id]);
-  else await q('INSERT INTO players(name,slug,position,club,nationality,birth_year,foot,bio,photo,video_url,featured,visible,sort) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)', v);
-  go(`${A}/players`, `${name} ${id ? 'saved' : 'added'}.`);
+  const v = [name, slug, pos, club ? null : S(fd, 'club') || null, S(fd, 'nationality') || 'Malawi', by, foot, S(fd, 'bio') || null, img, url, B(fd, 'featured'), B(fd, 'visible'), I(fd, 'sort'),
+    kind, club ? S(fd, 'league') || null : null, club ? S(fd, 'location') || null : null, site || null];
+  if (id) await q('UPDATE players SET name=$1,slug=$2,position=$3,club=$4,nationality=$5,birth_year=$6,foot=$7,bio=$8,photo=$9,video_url=$10,featured=$11,visible=$12,sort=$13,kind=$14,league=$15,location=$16,website=$17 WHERE id=$18', [...v, id]);
+  else await q('INSERT INTO players(name,slug,position,club,nationality,birth_year,foot,bio,photo,video_url,featured,visible,sort,kind,league,location,website) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)', v);
+  let done = `${name} ${id ? 'saved' : 'added'}.`, type = 'ok';
+  if (fd.get('social')) {
+    if (!B(fd, 'visible')) { done += ' Not posted to social media, because this client is hidden on the website.'; type = 'warn'; } else {
+      const { site_name } = await getSettings();
+      const about = (club ? [S(fd, 'league'), S(fd, 'location')] : [pos, S(fd, 'club')]).filter(Boolean).join(', ');
+      const r = await share({ type: 'player', title: name, text: `${name}${about ? ' – ' + about : ''}\nRepresented by ${site_name}.`, url: siteUrl(`/players/${slug}`), image_url: img });
+      done += ' ' + r.message; if (!r.ok) type = 'warn';
+    }
+  }
+  go(`${A}/players`, done, type);
 }
 export async function deletePlayer(fd) {
   await requireUser(); const id = I(fd, 'id');
   await removeImage((await one('SELECT photo FROM players WHERE id=$1', [id]))?.photo);
+  for (const r of await q('SELECT url FROM client_videos WHERE client_id=$1', [id])) await removeImage(r.url);
   await q('DELETE FROM players WHERE id=$1', [id]);
-  go(`${A}/players`, 'Player deleted.');
+  go(`${A}/players`, 'Client deleted.');
 }
 export async function togglePlayer(fd) { await requireUser(); await q('UPDATE players SET visible=1-visible WHERE id=$1', [I(fd, 'id')]); go(`${A}/players`); }
+
+/* ---------- Client videos ---------- */
+export async function addVideo(fd) {
+  await requireUser();
+  const id = I(fd, 'client_id'), back = `${A}/players?edit=${id}`; let url = '';
+  try { const u = new URL(S(fd, 'url')); if (/^https?:$/.test(u.protocol)) url = u.href; } catch {}
+  if (!url) go(back, 'That video link isn’t a valid web address.', 'err');
+  if (!(await one('SELECT id FROM players WHERE id=$1', [id]))) go(`${A}/players`, 'That client no longer exists.', 'err');
+  await q('INSERT INTO client_videos(client_id,title,url) VALUES($1,$2,$3)', [id, S(fd, 'title').slice(0, 150) || null, url]);
+  go(back, 'Video added.');
+}
+export async function deleteVideo(fd) {
+  await requireUser();
+  const v = await one('DELETE FROM client_videos WHERE id=$1 RETURNING client_id, url', [I(fd, 'id')]);
+  if (!v) go(`${A}/players`);
+  await removeImage(v.url);
+  go(`${A}/players?edit=${v.client_id}`, 'Video removed.');
+}
+
+/* ---------- Football teams ---------- */
+export async function saveFootballTeam(fd) {
+  await requireUser();
+  const id = I(fd, 'id'), name = S(fd, 'name'), back = `${A}/clubs`;
+  if (!name) go(back, 'Enter the team’s name.', 'err');
+  if (await one('SELECT id FROM football_teams WHERE lower(name)=lower($1) AND id<>$2', [name, id])) go(back, `${name} is already in the list.`, 'err');
+  const old = id ? (await one('SELECT logo FROM football_teams WHERE id=$1', [id]))?.logo : null;
+  const [logo, err] = await saveImage(fd.get('logo'), 'clubs', 400, true);
+  if (err) go(back, err, 'err');
+  if (logo) await removeImage(old);
+  const v = [name, logo || old || null, S(fd, 'league') || null];
+  if (id) await q('UPDATE football_teams SET name=$1,logo=$2,league=$3 WHERE id=$4', [...v, id]);
+  else await q('INSERT INTO football_teams(name,logo,league) VALUES($1,$2,$3)', v);
+  go(back, `${name} saved.`);
+}
+export async function deleteFootballTeam(fd) {
+  await requireUser(); const id = I(fd, 'id');
+  if (await one('SELECT id FROM matches WHERE home_id=$1 OR away_id=$1 LIMIT 1', [id])) go(`${A}/clubs`, 'This team has matches. Delete those matches first.', 'err');
+  await removeImage((await one('DELETE FROM football_teams WHERE id=$1 RETURNING logo', [id]))?.logo);
+  go(`${A}/clubs`, 'Team removed.');
+}
+
+/* ---------- Matches ---------- */
+const score = (fd, k) => (/^\d{1,2}$/.test(S(fd, k)) ? Number(S(fd, k)) : null);
+export async function saveMatch(fd) {
+  await requireUser();
+  const id = I(fd, 'id'), home = I(fd, 'home_id'), away = I(fd, 'away_id');
+  const status = ['upcoming', 'result', 'postponed'].includes(S(fd, 'status')) ? S(fd, 'status') : 'upcoming';
+  const back = id ? `${A}/matches?edit=${id}` : `${A}/matches?new=${status}`;
+  if (!home || !away || home === away) go(back, 'Select two different teams.', 'err');
+  const kickoff = new Date(S(fd, 'kickoff').slice(0, 16) + ':00+02:00'); // Malawi is always UTC+2
+  if (isNaN(kickoff)) go(back, 'Enter the date and kick-off time.', 'err');
+  const played = status === 'result', hs = played ? score(fd, 'home_score') : null, as = played ? score(fd, 'away_score') : null;
+  if (played && (hs === null || as === null)) go(back, 'Enter both scores for a result.', 'err');
+  if ((await q('SELECT id FROM football_teams WHERE id IN ($1,$2)', [home, away])).length < 2) go(back, 'One of those teams no longer exists.', 'err');
+  const v = [home, away, kickoff.toISOString(), S(fd, 'competition') || null, S(fd, 'venue') || null, status, hs, as, B(fd, 'visible')];
+  if (id) await q('UPDATE matches SET home_id=$1,away_id=$2,kickoff=$3,competition=$4,venue=$5,status=$6,home_score=$7,away_score=$8,visible=$9 WHERE id=$10', [...v, id]);
+  else await q('INSERT INTO matches(home_id,away_id,kickoff,competition,venue,status,home_score,away_score,visible) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)', v);
+  go(`${A}/matches`, 'Match saved.');
+}
+export async function saveResult(fd) {
+  await requireUser(); const hs = score(fd, 'home_score'), as = score(fd, 'away_score');
+  if (hs === null || as === null) go(`${A}/matches`, 'Enter both scores.', 'err');
+  await q("UPDATE matches SET status='result',home_score=$1,away_score=$2 WHERE id=$3", [hs, as, I(fd, 'id')]);
+  go(`${A}/matches`, 'Result saved.');
+}
+export async function deleteMatch(fd) { await requireUser(); await q('DELETE FROM matches WHERE id=$1', [I(fd, 'id')]); go(`${A}/matches`, 'Match deleted.'); }
 
 /* ---------- Team ---------- */
 export async function saveTeam(fd) {
@@ -112,12 +193,20 @@ export async function deleteService(fd) { await requireUser(); await q('DELETE F
 export async function uploadGallery(fd) {
   await requireUser();
   const files = fd.getAll('photos').filter((f) => f && f.size), caption = S(fd, 'caption');
-  let ok = 0; const errs = [];
+  let ok = 0, first = null; const errs = [];
   for (const f of files) {
     const [url, err] = await saveImage(f, 'gallery', 1800);
-    if (url) { await q('INSERT INTO gallery(image,caption) VALUES($1,$2)', [url, caption || null]); ok++; } else if (err) errs.push(`${f.name}: ${err}`);
+    if (url) { await q('INSERT INTO gallery(image,caption) VALUES($1,$2)', [url, caption || null]); ok++; first ||= url; } else if (err) errs.push(`${f.name}: ${err}`);
   }
-  if (ok) go(`${A}/gallery`, `${ok} photo${ok > 1 ? 's' : ''} uploaded.${errs.length ? ' Skipped: ' + errs.join('; ') : ''}`);
+  if (ok) {
+    let done = `${ok} photo${ok > 1 ? 's' : ''} uploaded.${errs.length ? ' Skipped: ' + errs.join('; ') + '.' : ''}`, type = 'ok';
+    if (fd.get('social')) {
+      const { site_name } = await getSettings(), text = caption || `New photo${ok > 1 ? 's' : ''} in the ${site_name} gallery.`;
+      const r = await share({ type: 'gallery', title: caption || 'New gallery photos', text, url: siteUrl('/gallery'), image_url: first });
+      done += ' ' + r.message; if (!r.ok) type = 'warn';
+    }
+    go(`${A}/gallery`, done, type);
+  }
   go(`${A}/gallery`, errs.length ? errs.join('; ') : 'Choose at least one photo.', 'err');
 }
 export async function saveGallery(fd) {
@@ -161,6 +250,24 @@ export async function saveSettings(fd) {
     if (k === 'logo' && fd.get('remove_logo')) { await removeImage(cur.logo); await save('logo', 'assets/img/logo-crest.png'); }
   }
   go(`${A}/settings`, 'Settings saved. The website is updated.');
+}
+
+/* ---------- Social posting ---------- */
+export async function saveSocial(fd) {
+  await requireUser(); const back = `${A}/settings`;
+  const web = S(fd, 'social_webhook_url');
+  for (const k of ['social_fb_page_id', 'social_ig_id']) if (S(fd, k) && !/^\d{3,30}$/.test(S(fd, k))) go(back, `The ${SOCIAL_FIELDS[k][0].replace(' (optional)', '')} should contain only numbers.`, 'err');
+  if (web) { let ok = false; try { ok = new URL(web).protocol === 'https:'; } catch {} if (!ok) go(back, 'The webhook URL must be a full address starting with https://', 'err'); }
+  const token = S(fd, 'social_fb_token');
+  if (/\s/.test(token)) go(back, 'The access token can’t contain spaces. Copy it again.', 'err');
+  for (const k of ['social_fb_page_id', 'social_ig_id', 'social_webhook_url']) await save(k, S(fd, k));
+  if (token) await save('social_fb_token', token); else if (fd.get('remove_token')) await save('social_fb_token', '');
+  go(back, 'Social posting settings saved.');
+}
+export async function testSocial() {
+  await requireUser(); const { site_name } = await getSettings();
+  const r = await share({ type: 'gallery', title: 'Test post', text: `Test post from the ${site_name} website.`, url: siteUrl('/gallery'), image_url: 'assets/img/hero-home.jpg' });
+  go(`${A}/settings`, 'Test: ' + r.message, r.ok ? 'ok' : 'warn');
 }
 
 /* ---------- Account ---------- */

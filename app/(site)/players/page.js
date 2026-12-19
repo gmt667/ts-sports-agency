@@ -10,9 +10,13 @@ export default async function Players() {
   const players = await q('SELECT * FROM players WHERE visible=1 ORDER BY featured DESC, sort, name');
   const have = new Set(players.map((p) => p.position).filter(Boolean));
   const low = people(S, true, true);
+  const clubs = players.filter((p) => p.kind === 'club'), persons = players.filter((p) => p.kind !== 'club');
+  if (clubs.length) have.add('Club');
+  const who = clubs.length ? 'footballers, coaches and clubs' : 'footballers and coaches';
+  const groups = [['Players and coaches', persons], ['Clubs', clubs]].filter(([, l]) => l.length);
   return (
     <>
-      <PageHero img={S.hero_home} crumb={people(S)} h1={<>Our<br />{low}</>} lede={`The footballers and coaches ${S.site_name} represents. Select a name to see the full profile.`} pos="center 40%" />
+      <PageHero img={S.hero_home} crumb={people(S)} h1={<>Our<br />{low}</>} lede={`The ${who} ${S.site_name} represents. Select a name to see the full profile.`} pos="center 40%" />
       <section><div className="wrap">
         <div className="roster-tools">
           <div className="row">
@@ -20,13 +24,20 @@ export default async function Players() {
             <span className="count" id="count"></span>
           </div>
           {have.size ? (
-            <div className="chips" role="group" aria-label="Filter by position">
+            <div className="chips" role="group" aria-label="Filter by position or type">
               <button className="chip" data-pos="" aria-pressed="true">All</button>
-              {POSITIONS.filter((p) => have.has(p)).map((p) => <button key={p} className="chip" data-pos={p} aria-pressed="false">{POSITION_PLURALS[p] || p}</button>)}
+              {[...POSITIONS, 'Coach', 'Club'].filter((p) => have.has(p)).map((p) => <button key={p} className="chip" data-pos={p} aria-pressed="false">{POSITION_PLURALS[p] || p}</button>)}
             </div>
           ) : null}
         </div>
-        <div className="roster" id="roster" data-word={people(S, false, true)} data-words={low}>{players.map((p) => <PlayerCard key={p.id} p={p} />)}</div>
+        <div id="roster" data-word={people(S, false, true)} data-words={low}>
+          {groups.map(([title, list]) => (
+            <div className="roster-group" key={title}>
+              {groups.length > 1 ? <h2 className="roster-title">{title}</h2> : null}
+              <div className="roster">{list.map((p) => <PlayerCard key={p.id} p={p} />)}</div>
+            </div>
+          ))}
+        </div>
         <p className="empty" id="empty">Nobody matches that search.</p>
       </div></section>
       <CtaBand img={S.hero_players} kicker="For clubs and scouts" h={`Interested in one of our ${low}?`} p="Ask us for profiles, match footage and availability."><a className="btn" href="/contact?type=club">Request a profile</a></CtaBand>
