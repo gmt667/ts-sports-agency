@@ -23,12 +23,15 @@ export default async function SiteLayout({ children }) {
     ? <img className="logo wordmark" src={src(S.logo)} alt={S.site_name} />
     : <><span className="crest">TS</span><span><b>TS Sports</b><small>Agency · Malawi</small></span></>;
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" />
         <link rel="stylesheet" href="/assets/css/style.css" />
+        <link rel="stylesheet" href="/assets/css/motion.css" />
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('mo');setTimeout(function(){if(!window.__mo)document.documentElement.classList.remove('mo')},4000)" }} />
+        <noscript><style>{".mo [data-rv],.mo .w>i{opacity:1!important;transform:none!important}"}</style></noscript>
       </head>
       <body>
         <div className="mw-stripe" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -67,6 +70,7 @@ export default async function SiteLayout({ children }) {
           </a>
         ) : null}
         <Script src="/assets/js/site.js" strategy="afterInteractive" />
+        <Script src="/assets/js/motion.js" strategy="afterInteractive" />
       </body>
     </html>
   );

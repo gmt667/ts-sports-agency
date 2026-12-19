@@ -1,0 +1,99 @@
+/* Motion layer. Everything here is switched on only when the page has class "mo" (set by a tiny script),
+   and switched off for people who prefer reduced motion. */
+@media (prefers-reduced-motion:no-preference){
+  /* scroll progress bar */
+  .scroll-bar{position:fixed;left:0;top:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#CE1126,var(--gold),#339E35);z-index:200;pointer-events:none}
+
+  /* page fade in */
+  .mo main{animation:pg-in .7s ease both}
+  @keyframes pg-in{from{opacity:0}to{opacity:1}}
+
+  /* reveal on scroll */
+  .mo [data-rv]{opacity:0;transform:translateY(34px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--d,0) * 90ms);will-change:opacity,transform}
+  .mo [data-rv="left"]{transform:translateX(-46px)}
+  .mo [data-rv="right"]{transform:translateX(46px)}
+  .mo [data-rv="zoom"]{transform:scale(.92)}
+  .mo [data-rv].in{opacity:1;transform:none}
+
+  /* headline words rise one by one */
+  .mo .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em;margin-bottom:-.08em}
+  .mo .w>i{display:inline-block;font-style:inherit;transform:translateY(105%);transition:transform .9s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--i,0) * 110ms + 150ms)}
+  .mo .words.in .w>i{transform:none}
+  .mo .words .w{padding-left:.05em;padding-right:.05em;margin-left:-.05em;margin-right:-.05em}
+  .mo .page-hero h1 em,.mo .words em{display:inline}
+
+  /* gold line under section headings draws itself */
+  .mo .kicker{position:relative}
+  .mo .kicker::after{content:"";display:block;height:2px;width:0;background:var(--gold);margin-top:8px;transition:width 1s .3s cubic-bezier(.2,.7,.2,1)}
+  .mo .kicker.in::after{width:56px}
+
+  /* header shrinks and gains a shadow after scrolling */
+  header.site{transition:background .3s,box-shadow .3s}
+  header.site .wrap{transition:height .3s}
+  header.site.scrolled{background:rgba(7,10,28,.96);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+  header.site.scrolled .wrap{height:calc(var(--header) - 14px)}
+  header.site .logo{transition:transform .3s}
+  header.site.scrolled .logo{transform:scale(.88)}
+  nav.main a{position:relative}
+  nav.main li:not(.cta) a::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;background:var(--gold);transform:scaleX(0);transform-origin:0 50%;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+  nav.main li:not(.cta) a:hover::after,nav.main li:not(.cta) a[aria-current="page"]::after{transform:scaleX(1)}
+
+  /* buttons: lift and a light sweep */
+  .btn{position:relative;overflow:hidden;transition:transform .25s,box-shadow .25s,background .2s,border-color .2s}
+  .btn::after{content:"";position:absolute;top:0;bottom:0;left:-80%;width:50%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);transition:left .6s}
+  .btn:hover{transform:translateY(-3px);box-shadow:0 14px 28px rgba(212,175,90,.28)}
+  .btn:hover::after{left:130%}
+  .btn:active{transform:translateY(0)}
+
+  /* cards: lift, glow and 3D tilt (tilt is set by script) */
+  .card,.person,.svc,.link-card,.principles>div{transition:transform .35s cubic-bezier(.2,.7,.2,1),border-color .2s,box-shadow .35s}
+  .card:hover,.svc:hover,.link-card:hover{box-shadow:0 22px 44px rgba(0,0,0,.5),0 0 0 1px rgba(212,175,90,.25)}
+  .svc:hover,.link-card:hover{transform:translateY(-6px)}
+  .card .photo img,.person .photo img{transition:transform .8s cubic-bezier(.2,.7,.2,1),filter .5s}
+  .card:hover .photo img{transform:scale(1.07)}
+  .person:hover .photo img{transform:scale(1.05)}
+  .tilt{transform-style:preserve-3d;will-change:transform}
+  .card .tag{transition:transform .3s}
+  .card:hover .tag{transform:translateY(-3px)}
+  .svc .ico,.link-card .ico{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+  .svc:hover .ico,.link-card:hover .ico{transform:rotate(-8deg) scale(1.15)}
+
+  /* hero: gold glow drifts, sun rays breathe */
+  .hero::before{content:"";position:absolute;width:60vmax;height:60vmax;right:-15vmax;top:-20vmax;background:radial-gradient(closest-side,rgba(212,175,90,.18),transparent 70%);z-index:1;animation:drift 16s ease-in-out infinite alternate;pointer-events:none}
+  @keyframes drift{from{transform:translate(0,0)}to{transform:translate(-8vmax,10vmax)}}
+  .mw-sun{animation-name:sun-breathe;animation-duration:7s;animation-iteration-count:infinite;animation-direction:alternate;animation-timing-function:ease-in-out}
+  .hero-sun{animation:sunrise 2.4s .3s cubic-bezier(.2,.7,.2,1) both,sun-pulse 7s 2.7s ease-in-out infinite alternate}
+  @keyframes sun-pulse{from{filter:drop-shadow(0 0 0 rgba(206,17,38,0))}to{filter:drop-shadow(0 0 32px rgba(206,17,38,.45))}}
+  @keyframes sun-breathe{from{filter:drop-shadow(0 0 0 rgba(206,17,38,0))}to{filter:drop-shadow(0 0 22px rgba(206,17,38,.4))}}
+  .page-hero .bg,.cta-band .bg{will-change:transform}
+  .page-hero{animation:ph-in 1.2s ease both}
+  @keyframes ph-in{from{background-position:0 20px}to{background-position:0 0}}
+  .page-hero .bg{animation:push 12s ease-out forwards}
+
+  /* stats lines grow in */
+  .mo .stats div{position:relative}
+  .mo .stats div::before{content:"";position:absolute;left:28px;top:0;height:3px;width:0;background:var(--gold);transition:width .9s .2s cubic-bezier(.2,.7,.2,1)}
+  .mo .stats.in div::before{width:46px}
+
+  /* filter results and lightbox pop in */
+  #roster .card:not([hidden]){animation:pop .45s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes pop{from{opacity:0;transform:scale(.94) translateY(10px)}to{opacity:1;transform:none}}
+  dialog[open]{animation:lb-in .35s cubic-bezier(.2,.7,.2,1)}
+  dialog[open]::backdrop{animation:pg-in .35s ease}
+  @keyframes lb-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+  .gallery a{overflow:hidden}
+  .gallery a img{transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+  .gallery a:hover img{transform:scale(1.08)}
+
+  /* WhatsApp button pulses to draw the eye */
+  .wa-float{animation:wa-ring 2.6s 2s infinite}
+  @keyframes wa-ring{0%{box-shadow:0 0 0 0 rgba(37,211,102,.55)}70%{box-shadow:0 0 0 18px rgba(37,211,102,0)}100%{box-shadow:0 0 0 0 rgba(37,211,102,0)}}
+
+  /* CTA band: slow shimmer */
+  .cta-band::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(212,175,90,.10) 50%,transparent 70%);background-size:250% 100%;animation:shimmer 7s linear infinite;z-index:1;pointer-events:none}
+  @keyframes shimmer{from{background-position:150% 0}to{background-position:-100% 0}}
+}
+@media (prefers-reduced-motion:reduce){
+  .mo [data-rv],.mo .w>i{opacity:1!important;transform:none!important;transition:none!important}
+  .scroll-bar{display:none}
+}
