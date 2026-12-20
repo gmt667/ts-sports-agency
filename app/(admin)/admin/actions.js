@@ -29,7 +29,7 @@ export async function login(prev, fd) {
   if (user && bcrypt.compareSync(String(fd.get('password') || ''), user.password_hash)) {
     await q('DELETE FROM login_attempts WHERE ip=$1', [ip]);
     await q('UPDATE users SET last_login=now() WHERE id=$1', [user.id]);
-    await startSession(user.id);
+    await startSession(user.id, user.password_hash);
     redirect(A);
   }
   const n = att.attempts + 1;
@@ -286,7 +286,9 @@ export async function changePassword(fd) {
   if (!bcrypt.compareSync(String(fd.get('current') || ''), row.password_hash)) go(`${A}/account`, 'Your current password is wrong.', 'err');
   if (nw.length < 10) go(`${A}/account`, 'Use at least 10 characters for the new password.', 'err');
   if (nw !== String(fd.get('confirm') || '')) go(`${A}/account`, 'The new passwords don’t match.', 'err');
-  await q('UPDATE users SET password_hash=$1 WHERE id=$2', [bcrypt.hashSync(nw, 10), me.id]);
+  const hash = bcrypt.hashSync(nw, 10);
+  await q('UPDATE users SET password_hash=$1 WHERE id=$2', [hash, me.id]);
+  await startSession(me.id, hash); // stay signed in here; other devices are signed out
   await save('default_password', '0');
   go(`${A}/account`, 'Password changed.');
 }
